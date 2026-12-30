@@ -12,8 +12,8 @@ from typing import Dict, List, Optional
 from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
 
-from core.exceptions import QuotaExceededError, StorageError, ValidationError
-from core.validators import validate_file_extension, validate_safe_filename
+from core.exceptions import CloudVaultError, StorageQuotaExceededError, ValidationError
+from core.validators import sanitize_filename, validate_file_extension
 
 
 @dataclass
@@ -58,15 +58,14 @@ class ChunkedUploadService:
         total_chunks: int,
     ) -> ChunkUploadSession:
         """Validate filename, extension, and quota, then create a staging directory."""
-        validate_safe_filename(filename)
+        filename = sanitize_filename(filename)
         validate_file_extension(filename)
         if total_size < 0 or total_chunks <= 0:
             raise ValidationError("total_size must be >= 0 and total_chunks must be > 0.")
 
         from storage.services import StorageService
 
-        if not StorageService.has_available_quota(user, total_size):
-            raise QuotaExceededError("Insufficient storage quota for chunked upload.")
+        StorageService.assert_quota_available(user, total_size)
 
         upload_id = uuid.uuid4().hex
         session_dir = self._session_dir(upload_id)
@@ -90,10 +89,10 @@ class ChunkedUploadService:
         session_dir = self._session_dir(upload_id)
         meta_path = session_dir / "session.meta"
         if not meta_path.exists():
-            raise StorageError("Upload session does not exist.")
+            raise CloudVaultError("Upload session does not exist.")
         lines = meta_path.read_text(encoding="utf-8").splitlines()
         if len(lines) < 4:
-            raise StorageError("Corrupted upload session metadata.")
+            raise CloudVaultError("Corrupted upload session metadata.")
         owner_id, filename, total_size, total_chunks = (
             lines[0],
             lines[1],
@@ -152,7 +151,7 @@ class ChunkedUploadService:
         for idx in range(session.total_chunks):
             chunk_path = session.temp_dir / f"chunk_{idx:06d}.part"
             if not chunk_path.exists():
-                raise StorageError(f"Missing chunk {idx}.")
+                raise CloudVaultError(f"Missing chunk {idx}.")
             assembled.extend(chunk_path.read_bytes())
 
         if len(assembled) != session.total_size:
@@ -163,7 +162,7 @@ class ChunkedUploadService:
         from files.services import FileService
 
         uploaded_file = SimpleUploadedFile(session.filename, bytes(assembled))
-        record = FileService.upload_file(user=user, uploaded_file=uploaded_file, folder=folder)
+        record = FileService.upload_file(owner=user, uploaded_file=uploaded_file, folder=folder)
         shutil.rmtree(session.temp_dir, ignore_errors=True)
         return record
 

@@ -4,7 +4,7 @@ import hashlib
 import pytest
 from django.contrib.auth import get_user_model
 
-from core.exceptions import StorageError, ValidationError
+from core.exceptions import CloudVaultError, ValidationError
 from files.chunked_upload import ChunkedUploadService
 
 User = get_user_model()
@@ -42,8 +42,8 @@ def test_chunked_upload_full_lifecycle(tmp_path):
 
     record = service.finalize_session(user, session.upload_id)
     assert record.name == "report.txt"
-    assert record.size_bytes == total
-    assert record.checksum_sha256 == hashlib.sha256(part0 + part1).hexdigest()
+    assert record.file_size == total
+    assert record.sha256_checksum == hashlib.sha256(part0 + part1).hexdigest()
 
 
 @pytest.mark.django_db
@@ -63,7 +63,7 @@ def test_chunked_upload_checksum_mismatch_and_abort(tmp_path):
         service.finalize_session(user, session.upload_id)
 
     service.abort_session(user, session.upload_id)
-    with pytest.raises(StorageError):
+    with pytest.raises(CloudVaultError):
         service.get_status(user, session.upload_id)
 
 

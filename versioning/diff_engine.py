@@ -53,17 +53,17 @@ class VersionDiffEngine:
         if version_a.file_id != version_b.file_id:
             raise ValidationError("Versions must belong to the same file.")
 
-        identical = version_a.checksum_sha256 == version_b.checksum_sha256
+        identical = version_a.sha256_checksum == version_b.sha256_checksum
         meta_changes: Dict[str, Dict[str, object]] = {}
-        if version_a.size_bytes != version_b.size_bytes:
-            meta_changes["size_bytes"] = {
-                "from": version_a.size_bytes,
-                "to": version_b.size_bytes,
+        if version_a.file_size != version_b.file_size:
+            meta_changes["file_size"] = {
+                "from": version_a.file_size,
+                "to": version_b.file_size,
             }
-        if version_a.checksum_sha256 != version_b.checksum_sha256:
-            meta_changes["checksum_sha256"] = {
-                "from": version_a.checksum_sha256,
-                "to": version_b.checksum_sha256,
+        if version_a.sha256_checksum != version_b.sha256_checksum:
+            meta_changes["sha256_checksum"] = {
+                "from": version_a.sha256_checksum,
+                "to": version_b.sha256_checksum,
             }
 
         ext = Path(version_a.file.name).suffix.lower()
@@ -80,7 +80,7 @@ class VersionDiffEngine:
                 metadata_changes=meta_changes,
             )
 
-        if version_a.size_bytes > cls.MAX_DIFF_BYTES or version_b.size_bytes > cls.MAX_DIFF_BYTES:
+        if version_a.file_size > cls.MAX_DIFF_BYTES or version_b.file_size > cls.MAX_DIFF_BYTES:
             return VersionDiffResult(
                 from_version=version_a.version_number,
                 to_version=version_b.version_number,
@@ -95,8 +95,8 @@ class VersionDiffEngine:
         from files.storage_engine import LocalStorageEngine
 
         engine = LocalStorageEngine()
-        lines_a = engine.read_bytes(version_a.storage_path).decode("utf-8", errors="replace").splitlines()
-        lines_b = engine.read_bytes(version_b.storage_path).decode("utf-8", errors="replace").splitlines()
+        lines_a = engine.resolve_path(version_a.storage_path).read_bytes().decode("utf-8", errors="replace").splitlines()
+        lines_b = engine.resolve_path(version_b.storage_path).read_bytes().decode("utf-8", errors="replace").splitlines()
 
         diff_lines = list(
             difflib.unified_diff(
