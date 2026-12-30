@@ -19,7 +19,7 @@ def test_legal_hold_blocks_purge():
         password="StrongPassword123!",
     )
     record = FileService.upload_file(
-        user=user,
+        owner=user,
         uploaded_file=SimpleUploadedFile("contract.pdf", b"%PDF-1.4\n%%EOF"),
     )
     decision_open = ComplianceRetentionService.evaluate_purge_eligibility(record)
@@ -43,7 +43,7 @@ def test_min_retention_days_blocks_early_purge():
         password="StrongPassword123!",
     )
     record = FileService.upload_file(
-        user=user,
+        owner=user,
         uploaded_file=SimpleUploadedFile("ledger.csv", b"a,b\n1,2\n"),
     )
     decision = ComplianceRetentionService.evaluate_purge_eligibility(record, min_retention_days=30)

@@ -50,8 +50,8 @@ def test_version_diff_rejects_different_files():
         email="diff_cross@example.com",
         password="StrongPassword123!",
     )
-    r1 = FileService.upload_file(user=user, uploaded_file=SimpleUploadedFile("a.txt", b"a"))
-    r2 = FileService.upload_file(user=user, uploaded_file=SimpleUploadedFile("b.txt", b"b"))
+    r1 = FileService.upload_file(owner=user, uploaded_file=SimpleUploadedFile("a.txt", b"a"))
+    r2 = FileService.upload_file(owner=user, uploaded_file=SimpleUploadedFile("b.txt", b"b"))
     with pytest.raises(ValidationError):
         VersionDiffEngine.compare_versions(r1.versions.first(), r2.versions.first())
 
@@ -63,13 +63,13 @@ def test_version_diff_binary_file_returns_metadata_only():
         email="diff_bin@example.com",
         password="StrongPassword123!",
     )
-    r1 = FileService.upload_file(user=user, uploaded_file=SimpleUploadedFile("img.png", b"\x89PNG\r\n\x1a\n1"))
+    r1 = FileService.upload_file(owner=user, uploaded_file=SimpleUploadedFile("img.png", b"\x89PNG\r\n\x1a\n1"))
     v1 = r1.versions.first()
-    v2 = VersionService.upload_new_version(r1, user, SimpleUploadedFile("img.png", b"\x89PNG\r\n\x1a\n123"))
+    v2 = VersionService.upload_new_version(user=user, file_record=r1, uploaded_file=SimpleUploadedFile("img.png", b"\x89PNG\r\n\x1a\n123"))
     diff = VersionDiffEngine.compare_versions(v1, v2)
     assert diff.is_text is False
     assert diff.unified_diff == []
-    assert "size_bytes" in diff.metadata_changes
+    assert "file_size" in diff.metadata_changes
 
 
 @pytest.mark.django_db
@@ -80,7 +80,7 @@ def test_all_legal_hold_tags_block_purge(tag_name):
         email=f"hold_{tag_name}@example.com",
         password="StrongPassword123!",
     )
-    record = FileService.upload_file(user=user, uploaded_file=SimpleUploadedFile("audit.txt", b"data"))
+    record = FileService.upload_file(owner=user, uploaded_file=SimpleUploadedFile("audit.txt", b"data"))
     FileTag.objects.create(file=record, name=tag_name)
     decision = ComplianceRetentionService.evaluate_purge_eligibility(record)
     assert decision.can_purge is False
