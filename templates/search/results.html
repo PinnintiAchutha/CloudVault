@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Search Results – CloudVault{% endblock %}
+{% block content %}
+<div class="mb-4">
+    <h3 class="fw-bold mb-1">Advanced File Search</h3>
+    <p class="text-muted small mb-0">Full-text document search, metadata filtering, and search history</p>
+</div>
+
+<div class="cv-card p-3 mb-4">
+    <form method="get" class="row g-2">
+        <div class="col-md-4">
+            <input type="search" name="q" value="{{ query }}" class="form-control form-control-sm" placeholder="Filename, content, or tag...">
+        </div>
+        <div class="col-md-2">
+            <input type="text" name="extension" value="{{ extension }}" class="form-control form-control-sm" placeholder="Ext (e.g. .pdf)">
+        </div>
+        <div class="col-md-2">
+            <select name="category" class="form-select form-select-sm">
+                <option value="">All Types</option>
+                <option value="documents" {% if category == 'documents' %}selected{% endif %}>Documents</option>
+                <option value="spreadsheets" {% if category == 'spreadsheets' %}selected{% endif %}>Spreadsheets</option>
+                <option value="images" {% if category == 'images' %}selected{% endif %}>Images</option>
+                <option value="code" {% if category == 'code' %}selected{% endif %}>Code</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <input type="text" name="tag" value="{{ tag }}" class="form-control form-control-sm" placeholder="Tag">
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-primary btn-sm w-100">Search</button>
+        </div>
+    </form>
+</div>
+
+<div class="cv-card p-0 overflow-hidden mb-4">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr><th>Name</th><th>Category</th><th>Size</th><th>Owner</th><th>Updated</th><th class="text-end">Actions</th></tr>
+            </thead>
+            <tbody>
+                {% for f in page_obj %}
+                <tr>
+                    <td><a href="{% url 'file_preview' f.id %}" class="fw-semibold text-decoration-none">{{ f.name }}</a></td>
+                    <td><span class="badge bg-secondary-subtle text-secondary">{{ f.category|title }}</span></td>
+                    <td>{{ f.size_display }}</td>
+                    <td>{{ f.owner.username }}</td>
+                    <td class="small text-muted">{{ f.updated_at|date:"M d, Y" }}</td>
+                    <td class="text-end">
+                        <a href="{% url 'file_preview' f.id %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-eye"></i></a>
+                        <a href="/files/api/items/{{ f.id }}/download/" class="btn btn-sm btn-outline-primary"><i class="bi bi-download"></i></a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-center text-muted py-4">No matching files found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
