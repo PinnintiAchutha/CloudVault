@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Shared Folders – CloudVault{% endblock %}
+{% block content %}
+<div class="mb-4">
+    <h3 class="fw-bold mb-1">Shared Folders</h3>
+    <p class="text-muted small mb-0">Collaborate on folders with internal CloudVault accounts</p>
+</div>
+
+<div class="cv-card p-4 mb-4">
+    <h6 class="fw-bold mb-3">Share a Folder</h6>
+    <form method="post" class="row g-2 align-items-end">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="create_folder_share">
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Folder</label>
+            <select name="folder_id" class="form-select form-select-sm" required>
+                {% for f in my_folders %}
+                <option value="{{ f.id }}">{{ f.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Recipient Username</label>
+            <input type="text" name="username" class="form-control form-control-sm" required>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Permission</label>
+            <select name="permission" class="form-select form-select-sm">
+                <option value="read">Read Only</option>
+                <option value="download">Read &amp; Download</option>
+                <option value="edit">Edit</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-primary btn-sm w-100">Share Folder</button>
+        </div>
+    </form>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="cv-card p-4">
+            <h6 class="fw-bold mb-3">Folders Shared With Me</h6>
+            <ul class="list-group list-group-flush">
+                {% for s in shared_with_me %}
+                <li class="list-group-item d-flex justify-content-between align-items-center bg-transparent">
+                    <span><i class="bi bi-folder-fill text-primary me-2"></i>{{ s.folder.name }} <small class="text-muted">by {{ s.shared_by.username }}</small></span>
+                    <span class="badge bg-info-subtle text-info">{{ s.permission }}</span>
+                </li>
+                {% empty %}
+                <li class="list-group-item text-muted text-center bg-transparent">No folders shared with you.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="cv-card p-4">
+            <h6 class="fw-bold mb-3">Folders Shared By Me</h6>
+            <ul class="list-group list-group-flush">
+                {% for s in shared_by_me %}
+                <li class="list-group-item d-flex justify-content-between align-items-center bg-transparent">
+                    <span>{{ s.folder.name }} &rarr; {{ s.shared_with.username|default:"Link" }}</span>
+                    {% if not s.is_revoked %}
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="revoke">
+                        <input type="hidden" name="share_id" value="{{ s.id }}">
+                        <button class="btn btn-sm btn-outline-danger" type="submit">Revoke</button>
+                    </form>
+                    {% else %}
+                    <span class="badge bg-secondary">Revoked</span>
+                    {% endif %}
+                </li>
+                {% empty %}
+                <li class="list-group-item text-muted text-center bg-transparent">No shared folders yet.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}
