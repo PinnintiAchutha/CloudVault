@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Team Workspace – CloudVault{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Team Workspaces</h3>
+        <p class="text-muted small mb-0">Collaborate with internal teams, shared folders, and activity feeds</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="cv-card p-4 mb-4">
+            <h6 class="fw-bold mb-3">Create Team</h6>
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="create_team">
+                <div class="mb-2">
+                    <input type="text" name="name" class="form-control form-control-sm" placeholder="Team Name" required>
+                </div>
+                <div class="mb-2">
+                    <input type="text" name="description" class="form-control form-control-sm" placeholder="Description">
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm w-100">Create Team</button>
+            </form>
+        </div>
+
+        <div class="cv-card p-4">
+            <h6 class="fw-bold mb-3">Your Teams</h6>
+            <div class="list-group list-group-flush">
+                {% for t in teams %}
+                <a href="?team={{ t.id }}" class="list-group-item list-group-item-action {% if selected_team and selected_team.id == t.id %}active{% endif %}">
+                    <div class="fw-semibold">{{ t.name }}</div>
+                    <small>{{ t.members.count }} member(s)</small>
+                </a>
+                {% empty %}
+                <div class="text-muted small">No teams yet. Create one above.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        {% if selected_team %}
+        <div class="cv-card p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h4 class="fw-bold mb-0">{{ selected_team.name }}</h4>
+                    <small class="text-muted">{{ selected_team.description }}</small>
+                </div>
+                {% if storage_report %}
+                <span class="badge bg-primary-subtle text-primary">{{ storage_report.total_display }} / {{ storage_report.quota_display }}</span>
+                {% endif %}
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <h6 class="fw-semibold small text-uppercase text-muted">Invite Member</h6>
+                    <form method="post" class="d-flex gap-2">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="invite_member">
+                        <input type="hidden" name="team_id" value="{{ selected_team.id }}">
+                        <input type="text" name="username" class="form-control form-control-sm" placeholder="Username" required>
+                        <select name="role" class="form-select form-select-sm" style="max-width: 110px;">
+                            <option value="member">Member</option>
+                            <option value="admin">Admin</option>
+                            <option value="viewer">Viewer</option>
+                        </select>
+                        <button type="submit" class="btn btn-sm btn-outline-primary">Invite</button>
+                    </form>
+                </div>
+                <div class="col-md-6">
+                    <h6 class="fw-semibold small text-uppercase text-muted">New Workspace</h6>
+                    <form method="post" class="d-flex gap-2">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="create_workspace">
+                        <input type="hidden" name="team_id" value="{{ selected_team.id }}">
+                        <input type="text" name="name" class="form-control form-control-sm" placeholder="Workspace name" required>
+                        <button type="submit" class="btn btn-sm btn-outline-success">Add</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-md-6">
+                <div class="cv-card p-4 h-100">
+                    <h6 class="fw-bold mb-3">Workspaces</h6>
+                    <ul class="list-unstyled mb-0">
+                        {% for ws in selected_team.workspaces.all %}
+                        <li class="mb-2 pb-2 border-bottom d-flex justify-content-between align-items-center">
+                            <span><i class="bi bi-folder-symlink text-primary me-2"></i>{{ ws.name }}</span>
+                            {% if ws.root_folder %}
+                            <a href="{% url 'my_files' %}?folder={{ ws.root_folder.id }}" class="btn btn-sm btn-outline-secondary">Open</a>
+                            {% endif %}
+                        </li>
+                        {% empty %}
+                        <li class="text-muted small">No workspaces created yet.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="cv-card p-4 h-100">
+                    <h6 class="fw-bold mb-3">Team Activity</h6>
+                    <ul class="list-unstyled mb-0 small">
+                        {% for act in activities %}
+                        <li class="mb-2 pb-2 border-bottom">
+                            <strong>{{ act.actor.username|default:"system" }}</strong>: {{ act.description }}
+                            <div class="text-muted">{{ act.created_at|timesince }} ago</div>
+                        </li>
+                        {% empty %}
+                        <li class="text-muted">No team activity yet.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="cv-card p-5 text-center text-muted">Select or create a team to collaborate.</div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
