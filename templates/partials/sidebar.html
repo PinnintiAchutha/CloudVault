@@ -1,0 +1,66 @@
+<aside class="cv-sidebar border-end d-flex flex-column p-3" id="cvSidebar">
+    <a href="{% url 'dashboard_home' %}" class="d-flex align-items-center gap-2 mb-4 text-decoration-none fw-bold fs-5 cv-brand">
+        <i class="bi bi-cloud-check-fill text-primary fs-4"></i>
+        <span>CloudVault</span>
+    </a>
+
+    <nav class="nav nav-pills flex-column gap-1 flex-grow-1">
+        <a class="nav-link {% if request.resolver_match.url_name == 'dashboard_home' %}active{% endif %}" href="{% url 'dashboard_home' %}">
+            <i class="bi bi-speedometer2 me-2"></i>Dashboard
+        </a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'my_files' %}active{% endif %}" href="{% url 'my_files' %}">
+            <i class="bi bi-file-earmark-text me-2"></i>My Files
+        </a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'my_folders' %}active{% endif %}" href="{% url 'my_folders' %}">
+            <i class="bi bi-folder2-open me-2"></i>My Folders
+        </a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'recent_files' %}active{% endif %}" href="{% url 'recent_files' %}">
+            <i class="bi bi-clock-history me-2"></i>Recent Files
+        </a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'favorites' %}active{% endif %}" href="{% url 'favorites' %}">
+            <i class="bi bi-star me-2"></i>Favorites
+        </a>
+        <hr class="my-2">
+        <a class="nav-link {% if request.resolver_match.url_name == 'shared_files' %}active{% endif %}" href="{% url 'shared_files' %}">
+            <i class="bi bi-share me-2"></i>Shared Files
+        </a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'shared_folders' %}active{% endif %}" href="{% url 'shared_folders' %}">
+            <i class="bi bi-folder-symlink me-2"></i>Shared Folders
+        </a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'team_workspace' %}active{% endif %}" href="{% url 'team_workspace' %}">
+            <i class="bi bi-people me-2"></i>Team Workspace
+        </a>
+        <hr class="my-2">
+        <a class="nav-link {% if request.resolver_match.url_name == 'storage_analytics' %}active{% endif %}" href="{% url 'storage_analytics' %}">
+            <i class="bi bi-pie-chart me-2"></i>Storage Analytics
+        </a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'recycle_bin' %}active{% endif %}" href="{% url 'recycle_bin' %}">
+            <i class="bi bi-trash3 me-2"></i>Recycle Bin
+        </a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'notifications_center' %}active{% endif %}" href="{% url 'notifications_center' %}">
+            <i class="bi bi-bell me-2"></i>Notifications
+            {% if UNREAD_NOTIFICATIONS_COUNT > 0 %}
+            <span class="badge bg-danger rounded-pill ms-auto">{{ UNREAD_NOTIFICATIONS_COUNT }}</span>
+            {% endif %}
+        </a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'user_settings' %}active{% endif %}" href="{% url 'user_settings' %}">
+            <i class="bi bi-gear me-2"></i>Settings
+        </a>
+
+        {% if user.is_superuser or user.role == 'admin' or user.role == 'auditor' %}
+        <hr class="my-2">
+        <div class="text-uppercase text-muted small fw-semibold px-3 mb-1">Enterprise</div>
+        {% if user.is_superuser or user.role == 'admin' %}
+        <a class="nav-link {% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}" href="{% url 'admin_dashboard' %}">
+            <i class="bi bi-shield-lock me-2"></i>Admin Dashboard
+        </a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'backup_management' %}active{% endif %}" href="{% url 'backup_management' %}">
+            <i class="bi bi-hdd-stack me-2"></i>Backups
+        </a>
+        {% endif %}
+        <a class="nav-link {% if request.resolver_match.url_name == 'audit_logs' %}active{% endif %}" href="{% url 'audit_logs' %}">
+            <i class="bi bi-journal-check me-2"></i>Audit Logs
+        </a>
+        {% endif %}
+    </nav>
+</aside>
