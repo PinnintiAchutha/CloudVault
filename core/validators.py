@@ -62,6 +62,8 @@ def validate_folder_name(name: str) -> str:
     if not name or not isinstance(name, str):
         raise ValidationError("Folder name cannot be empty.")
     cleaned = name.strip()
+    if not cleaned:
+        raise ValidationError("Folder name cannot be empty.")
     if "\x00" in cleaned or "/" in cleaned or "\\" in cleaned or ".." in cleaned:
         raise SecurityViolationError("Invalid characters or traversal sequence in folder name.")
     if _INVALID_FILENAME_CHARS.search(cleaned):

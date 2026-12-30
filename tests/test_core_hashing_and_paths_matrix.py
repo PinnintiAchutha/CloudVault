@@ -29,6 +29,7 @@ from core.validators import ensure_safe_path
         b"z" * 131072,
         "unicode-data-résumé-日本語".encode("utf-8"),
     ],
+    ids=["empty", "1b", "word", "binary", "1kb", "64kb", "128kb", "unicode"],
 )
 def test_sha256_consistency_across_bytes_stream_and_disk(tmp_path: Path, payload: bytes):
     expected = hashlib.sha256(payload).hexdigest()
