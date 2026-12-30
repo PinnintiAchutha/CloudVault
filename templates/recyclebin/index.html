@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Recycle Bin – CloudVault{% endblock %}
+{% block content %}
+<div class="mb-4">
+    <h3 class="fw-bold mb-1">Recycle Bin</h3>
+    <p class="text-muted small mb-0">Soft-deleted files and folders protected by retention policies</p>
+</div>
+
+<div class="cv-card p-4 mb-4">
+    <form method="post">
+        {% csrf_token %}
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h6 class="fw-bold mb-0">Deleted Items</h6>
+            <button type="submit" name="action" value="bulk_restore" class="btn btn-sm btn-success">
+                <i class="bi bi-arrow-counterclockwise me-1"></i>Restore Selected
+            </button>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr><th style="width:36px;"></th><th>Name</th><th>Type</th><th>Scheduled Purge</th><th class="text-end">Actions</th></tr>
+                </thead>
+                <tbody>
+                    {% for item in trash_items %}
+                    <tr>
+                        <td><input type="checkbox" name="trash_ids" value="{{ item.id }}"></td>
+                        <td class="fw-semibold">{{ item.item_name }}</td>
+                        <td><span class="badge bg-secondary-subtle text-secondary">{{ item.item_type|title }}</span></td>
+                        <td class="small text-muted">{{ item.scheduled_purge_at|date:"M d, Y" }}</td>
+                        <td class="text-end">
+                            <button type="submit" name="action" value="restore" formaction="?id={{ item.id }}" onclick="this.form.trash_id.value='{{ item.id }}'" class="btn btn-sm btn-outline-success">Restore</button>
+                            <button type="submit" name="action" value="permanent_delete" onclick="this.form.trash_id.value='{{ item.id }}'; return confirm('Permanently delete? This cannot be undone.');" class="btn btn-sm btn-outline-danger">Delete Forever</button>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" class="text-center text-muted py-4">Recycle bin is empty.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <input type="hidden" name="trash_id" value="">
+    </form>
+</div>
+{% endblock %}
