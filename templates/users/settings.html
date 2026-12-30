@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}User Settings – CloudVault{% endblock %}
+{% block content %}
+<div class="mb-4">
+    <h3 class="fw-bold mb-1">Account Settings</h3>
+    <p class="text-muted small mb-0">Manage your profile, preferences, password, and active sessions</p>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="cv-card p-4 mb-4">
+            <h6 class="fw-bold mb-3">Profile Information</h6>
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="update_profile">
+                <div class="row g-2">
+                    <div class="col-md-6">
+                        <label class="form-label small">First Name</label>
+                        <input type="text" name="first_name" value="{{ profile_form.first_name.value|default:'' }}" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small">Last Name</label>
+                        <input type="text" name="last_name" value="{{ profile_form.last_name.value|default:'' }}" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small">Department</label>
+                        <input type="text" name="department" value="{{ profile_form.department.value|default:'' }}" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small">Job Title</label>
+                        <input type="text" name="job_title" value="{{ profile_form.job_title.value|default:'' }}" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small">Location</label>
+                        <input type="text" name="location" value="{{ profile_form.location.value|default:'' }}" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small">Bio</label>
+                        <textarea name="bio" class="form-control form-control-sm" rows="2">{{ profile_form.bio.value|default:'' }}</textarea>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm mt-3">Save Profile</button>
+            </form>
+        </div>
+
+        <div class="cv-card p-4">
+            <h6 class="fw-bold mb-3">Change Password</h6>
+            <form method="post" action="{% url 'auth_password_change' %}">
+                {% csrf_token %}
+                <div class="mb-2">
+                    <label class="form-label small">Current Password</label>
+                    <input type="password" name="current_password" class="form-control form-control-sm" required>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small">New Password</label>
+                    <input type="password" name="new_password" class="form-control form-control-sm" minlength="8" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small">Confirm New Password</label>
+                    <input type="password" name="confirm_password" class="form-control form-control-sm" minlength="8" required>
+                </div>
+                <button type="submit" class="btn btn-warning btn-sm">Update Password</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="cv-card p-4 mb-4">
+            <h6 class="fw-bold mb-3">UI &amp; Notification Preferences</h6>
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="update_preferences">
+                <div class="row g-2 mb-2">
+                    <div class="col-md-6">
+                        <label class="form-label small">Theme</label>
+                        <select name="theme" class="form-select form-select-sm">
+                            <option value="light" {% if prefs_form.theme.value == 'light' %}selected{% endif %}>Light</option>
+                            <option value="dark" {% if prefs_form.theme.value == 'dark' %}selected{% endif %}>Dark</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small">Default View</label>
+                        <select name="default_view_mode" class="form-select form-select-sm">
+                            <option value="list" {% if prefs_form.default_view_mode.value == 'list' %}selected{% endif %}>List</option>
+                            <option value="grid" {% if prefs_form.default_view_mode.value == 'grid' %}selected{% endif %}>Grid</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small">Items Per Page</label>
+                        <input type="number" name="items_per_page" value="{{ prefs_form.items_per_page.value|default:25 }}" min="10" max="100" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small">Timezone</label>
+                        <input type="text" name="timezone_name" value="{{ prefs_form.timezone_name.value|default:'UTC' }}" class="form-control form-control-sm">
+                    </div>
+                </div>
+                <div class="form-check form-switch small mb-1">
+                    <input class="form-check-input" type="checkbox" name="notify_on_share" {% if prefs_form.notify_on_share.value %}checked{% endif %}>
+                    <label class="form-check-label">Notify when files are shared with me</label>
+                </div>
+                <div class="form-check form-switch small mb-3">
+                    <input class="form-check-input" type="checkbox" name="notify_on_quota_warning" {% if prefs_form.notify_on_quota_warning.value %}checked{% endif %}>
+                    <label class="form-check-label">Notify on storage quota warnings</label>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">Save Preferences</button>
+            </form>
+        </div>
+
+        <div class="cv-card p-4">
+            <h6 class="fw-bold mb-3">Active Sessions</h6>
+            <ul class="list-unstyled small mb-0">
+                {% for s in sessions %}
+                <li class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
+                    <div>
+                        <div class="fw-semibold">{{ s.device_label }} ({{ s.ip_address|default:"local" }})</div>
+                        <div class="text-muted">Last active: {{ s.last_activity|timesince }} ago</div>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="revokeSession('{{ s.id }}')">Revoke</button>
+                </li>
+                {% empty %}
+                <li class="text-muted">No active sessions recorded.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+    async function revokeSession(id) {
+        await CloudVault.apiFetch(`/auth/api/sessions/${id}/revoke/`, { method: "POST" });
+        window.location.reload();
+    }
+</script>
+{% endblock %}
