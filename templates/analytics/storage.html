@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Storage Analytics – CloudVault{% endblock %}
+{% block content %}
+<div class="mb-4">
+    <h3 class="fw-bold mb-1">Storage Analytics &amp; Optimization</h3>
+    <p class="text-muted small mb-0">Analyze storage consumption, duplicate files, and large-file usage</p>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="cv-card p-3">
+            <div class="small text-muted">Total Used</div>
+            <div class="fs-4 fw-bold">{{ analytics.summary.used_display }}</div>
+            <div class="small text-muted">Quota: {{ analytics.summary.quota_display }}</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="cv-card p-3">
+            <div class="small text-muted">Available Space</div>
+            <div class="fs-4 fw-bold">{{ analytics.summary.available_display }}</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="cv-card p-3">
+            <div class="small text-muted">Duplicate Groups</div>
+            <div class="fs-4 fw-bold">{{ analytics.optimization.duplicate_groups }}</div>
+            <div class="small text-muted">Reclaimable: {{ analytics.optimization.reclaimable_duplicate_display }}</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="cv-card p-3">
+            <div class="small text-muted">Recycle Bin</div>
+            <div class="fs-4 fw-bold">{{ analytics.optimization.reclaimable_trash_display }}</div>
+            <div class="small text-muted">Total Reclaimable: {{ analytics.optimization.total_reclaimable_display }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-5">
+        <div class="cv-card p-4 h-100">
+            <h6 class="fw-bold mb-3">Storage by File Type</h6>
+            <canvas id="categoryChart" height="220"></canvas>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="cv-card p-4 h-100">
+            <h6 class="fw-bold mb-3">Upload &amp; Download Trends</h6>
+            <canvas id="activityTrendChart" height="160"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="cv-card p-4">
+            <h6 class="fw-bold mb-3">Duplicate Files (SHA-256 Match)</h6>
+            {% for grp in duplicates %}
+            <div class="border rounded p-2 mb-2 small">
+                <div class="d-flex justify-content-between fw-semibold">
+                    <span>{{ grp.count }} identical files</span>
+                    <span class="text-warning">Save {{ grp.reclaimable_display }}</span>
+                </div>
+                <div class="text-muted">SHA-256: <code>{{ grp.sha256|truncatechars:18 }}</code></div>
+            </div>
+            {% empty %}
+            <div class="text-muted small">No duplicate files detected.</div>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="cv-card p-4">
+            <h6 class="fw-bold mb-3">Large Files</h6>
+            <ul class="list-group list-group-flush small">
+                {% for lf in large_files %}
+                <li class="list-group-item d-flex justify-content-between bg-transparent">
+                    <a href="{% url 'file_preview' lf.id %}" class="text-decoration-none">{{ lf.name }}</a>
+                    <span class="fw-semibold">{{ lf.size_display }}</span>
+                </li>
+                {% empty %}
+                <li class="list-group-item text-muted bg-transparent">No files above the large-file threshold.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'js/analytics.js' %}"></script>
+<script>
+    fetch("{% url 'api_analytics_overview' %}")
+        .then(r => r.json())
+        .then(data => window.renderCloudVaultCharts(data));
+</script>
+{% endblock %}
