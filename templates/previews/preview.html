@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Preview: {{ file.name }} – CloudVault{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">{{ file.name }}</h3>
+        <div class="small text-muted">{{ file.size_display }} &bull; {{ file.mime_type }} &bull; v{{ file.current_version_number }}</div>
+    </div>
+    <div class="d-flex gap-2">
+        {% if preview.kind == 'image' or preview.kind == 'pdf' %}
+        <button class="btn btn-outline-secondary btn-sm" onclick="zoomPreview(-0.15)"><i class="bi bi-zoom-out"></i></button>
+        <button class="btn btn-outline-secondary btn-sm" onclick="zoomPreview(0.15)"><i class="bi bi-zoom-in"></i></button>
+        {% endif %}
+        <a href="{% url 'file_version_history' file.id %}" class="btn btn-outline-info btn-sm"><i class="bi bi-clock-history me-1"></i>Versions</a>
+        <a href="/files/api/items/{{ file.id }}/download/" class="btn btn-primary btn-sm"><i class="bi bi-download me-1"></i>Download</a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="cv-card p-4 overflow-auto" style="min-height: 420px;">
+            {% if not preview.supported %}
+            <div class="alert alert-warning mb-0">{{ preview.error }}</div>
+            {% elif preview.kind == 'image' %}
+            <div class="text-center">
+                <img id="previewZoomTarget" src="{{ preview.data_uri }}" alt="{{ file.name }}" class="img-fluid rounded" style="transition: transform 0.2s;">
+            </div>
+            {% elif preview.kind == 'pdf' %}
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <span class="small text-muted">Page {{ preview.page }} of {{ preview.total_pages }}</span>
+                <div class="btn-group btn-group-sm">
+                    {% if preview.page > 1 %}
+                    <a href="?page={{ preview.page|add:'-1' }}" class="btn btn-outline-secondary">Previous</a>
+                    {% endif %}
+                    {% if preview.page < preview.total_pages %}
+                    <a href="?page={{ preview.page|add:'1' }}" class="btn btn-outline-secondary">Next</a>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="text-center">
+                <img id="previewZoomTarget" src="{{ preview.data_uri }}" alt="PDF Page {{ preview.page }}" class="img-fluid border rounded" style="transition: transform 0.2s;">
+            </div>
+            {% elif preview.kind == 'text' %}
+            <pre class="bg-body-tertiary p-3 rounded small mb-0" style="max-height: 600px; overflow: auto;"><code>{{ preview.content }}</code></pre>
+            {% elif preview.kind == 'table' %}
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered mb-0">
+                    <thead><tr>{% for h in preview.headers %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+                    <tbody>
+                        {% for row in preview.rows %}
+                        <tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% elif preview.kind == 'docx' %}
+            {% for p in preview.paragraphs %}<p>{{ p }}</p>{% endfor %}
+            {% elif preview.kind == 'xlsx' %}
+            {% for sheet in preview.sheets %}
+            <h6 class="fw-bold mt-3">{{ sheet.name }}</h6>
+            <div class="table-responsive mb-3">
+                <table class="table table-sm table-bordered mb-0">
+                    <tbody>
+                        {% for row in sheet.rows %}
+                        <tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endfor %}
+            {% endif %}
+        </div>
+
+        <div class="cv-card p-4 mt-4">
+            <h6 class="fw-bold mb-3">Document Comments</h6>
+            <form id="commentForm" class="d-flex gap-2 mb-3">
+                <input type="text" id="commentInput" class="form-control form-control-sm" placeholder="Write a comment..." required>
+                <button type="submit" class="btn btn-primary btn-sm">Post</button>
+            </form>
+            <ul class="list-unstyled mb-0 small" id="commentsList">
+                {% for c in comments %}
+                <li class="mb-2 pb-2 border-bottom">
+                    <strong>{{ c.author.username }}</strong> <span class="text-muted">&bull; {{ c.created_at|timesince }} ago</span>
+                    <div>{{ c.content }}</div>
+                </li>
+                {% empty %}
+                <li class="text-muted">No comments yet.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="cv-card p-4">
+            <h6 class="fw-bold mb-3">Document Metadata</h6>
+            <dl class="row small mb-0">
+                <dt class="col-5 text-muted">Owner</dt><dd class="col-7">{{ file.owner.username }}</dd>
+                <dt class="col-5 text-muted">Size</dt><dd class="col-7">{{ file.size_display }}</dd>
+                <dt class="col-5 text-muted">Category</dt><dd class="col-7">{{ file.category|title }}</dd>
+                <dt class="col-5 text-muted">SHA-256</dt><dd class="col-7 text-break"><code>{{ file.sha256_checksum }}</code></dd>
+                <dt class="col-5 text-muted">Downloads</dt><dd class="col-7">{{ file.access_count }}</dd>
+                <dt class="col-5 text-muted">Created</dt><dd class="col-7">{{ file.created_at|date:"M d, Y H:i" }}</dd>
+            </dl>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+    let currentZoom = 1.0;
+    function zoomPreview(delta) {
+        currentZoom = Math.max(0.4, Math.min(2.5, currentZoom + delta));
+        const el = document.getElementById("previewZoomTarget");
+        if (el) el.style.transform = `scale(${currentZoom})`;
+    }
+    const commentForm = document.getElementById("commentForm");
+    if (commentForm) {
+        commentForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const content = document.getElementById("commentInput").value;
+            await CloudVault.apiFetch("/collaboration/api/files/{{ file.id }}/comments/", {
+                method: "POST",
+                body: JSON.stringify({ content })
+            });
+            window.location.reload();
+        });
+    }
+</script>
+{% endblock %}
