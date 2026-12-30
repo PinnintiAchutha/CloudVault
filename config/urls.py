@@ -8,6 +8,7 @@ from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 from config.health import HealthCheckView
+from core.views import dashboard_home, landing_page
 
 
 def _optional_include(module_path: str):
@@ -20,6 +21,8 @@ def _optional_include(module_path: str):
 
 
 urlpatterns = [
+    path("", landing_page, name="landing"),
+    path("dashboard/", dashboard_home, name="dashboard_home"),
     path("admin/", admin.site.urls),
     path("health/", HealthCheckView.as_view(), name="health_check"),
     # OpenAPI / Swagger local documentation
