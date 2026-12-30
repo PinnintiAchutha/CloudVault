@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}My Files – CloudVault{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">My Files</h3>
+        <div class="small text-muted">
+            {% if current_folder %}Folder: <strong>{{ current_folder.full_path }}</strong>{% else %}Root Directory{% endif %}
+        </div>
+    </div>
+    <div class="d-flex gap-2">
+        <button class="btn btn-outline-primary btn-sm" id="bulkDownloadBtn" disabled>
+            <i class="bi bi-file-earmark-zip me-1"></i>Download Selected (ZIP)
+        </button>
+    </div>
+</div>
+
+<div class="cv-card p-3 mb-4">
+    <div id="cvDropzone" class="cv-dropzone" data-folder-id="{{ current_folder.id|default:'' }}">
+        <i class="bi bi-cloud-arrow-up fs-1 text-primary"></i>
+        <div class="fw-semibold mt-2">Drag &amp; drop files here or click to upload</div>
+        <div class="small text-muted">Supports multiple files &bull; SHA-256 verified</div>
+        <input type="file" id="cvFileInput" class="d-none" multiple>
+    </div>
+    <div id="cvUploadProgressWrap" class="mt-3 d-none">
+        <div class="progress" style="height: 18px;">
+            <div id="cvUploadProgressBar" class="progress-bar progress-bar-striped progress-bar-animated" style="width: 0%">0%</div>
+        </div>
+        <div id="cvUploadStatus" class="small text-muted mt-1"></div>
+    </div>
+</div>
+
+<div class="cv-card p-3 mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <form class="d-flex gap-2" method="get">
+        {% if current_folder %}<input type="hidden" name="folder" value="{{ current_folder.id }}">{% endif %}
+        <select name="category" class="form-select form-select-sm" onchange="this.form.submit()">
+            <option value="">All Categories</option>
+            <option value="documents" {% if selected_category == 'documents' %}selected{% endif %}>Documents</option>
+            <option value="spreadsheets" {% if selected_category == 'spreadsheets' %}selected{% endif %}>Spreadsheets</option>
+            <option value="images" {% if selected_category == 'images' %}selected{% endif %}>Images</option>
+            <option value="archives" {% if selected_category == 'archives' %}selected{% endif %}>Archives</option>
+            <option value="code" {% if selected_category == 'code' %}selected{% endif %}>Code</option>
+        </select>
+        <select name="sort" class="form-select form-select-sm" onchange="this.form.submit()">
+            <option value="-updated_at" {% if selected_sort == '-updated_at' %}selected{% endif %}>Newest First</option>
+            <option value="name" {% if selected_sort == 'name' %}selected{% endif %}>Name (A-Z)</option>
+            <option value="-file_size" {% if selected_sort == '-file_size' %}selected{% endif %}>Largest First</option>
+        </select>
+    </form>
+</div>
+
+{% if subfolders %}
+<div class="row g-3 mb-4">
+    {% for sf in subfolders %}
+    <div class="col-md-3">
+        <a href="?folder={{ sf.id }}" class="cv-card p-3 d-flex align-items-center gap-2 text-decoration-none text-body">
+            <i class="bi bi-folder-fill fs-4" style="color: {{ sf.color }};"></i>
+            <span class="fw-semibold text-truncate">{{ sf.name }}</span>
+        </a>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<div class="cv-card p-0 overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th style="width: 36px;"><input type="checkbox" id="selectAllFiles"></th>
+                    <th>Name</th>
+                    <th>Category</th>
+                    <th>Size</th>
+                    <th>Version</th>
+                    <th>Updated</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for f in page_obj %}
+                <tr>
+                    <td><input type="checkbox" class="file-checkbox" value="{{ f.id }}"></td>
+                    <td>
+                        <button type="button" class="btn btn-link p-0 me-1 text-decoration-none" onclick="CloudVault.toggleFavorite('{{ f.id }}', this)">
+                            <i class="bi {% if f.id in fav_ids %}bi-star-fill text-warning{% else %}bi-star{% endif %}"></i>
+                        </button>
+                        <a href="{% url 'file_preview' f.id %}" class="fw-semibold text-decoration-none">{{ f.name }}</a>
+                    </td>
+                    <td><span class="badge bg-secondary-subtle text-secondary">{{ f.category|title }}</span></td>
+                    <td>{{ f.size_display }}</td>
+                    <td><a href="{% url 'file_version_history' f.id %}" class="badge bg-info-subtle text-info text-decoration-none">v{{ f.current_version_number }}</a></td>
+                    <td class="small text-muted">{{ f.updated_at|date:"M d, Y H:i" }}</td>
+                    <td class="text-end">
+                        <a href="{% url 'file_preview' f.id %}" class="btn btn-sm btn-outline-secondary" title="Preview"><i class="bi bi-eye"></i></a>
+                        <a href="/files/api/items/{{ f.id }}/download/" class="btn btn-sm btn-outline-primary" title="Download"><i class="bi bi-download"></i></a>
+                        <a href="{% url 'file_version_history' f.id %}" class="btn btn-sm btn-outline-info" title="Versions"><i class="bi bi-clock-history"></i></a>
+                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteFile('{{ f.id }}')" title="Move to Recycle Bin"><i class="bi bi-trash"></i></button>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" class="text-center text-muted py-5">No files in this directory. Drag &amp; drop above to upload.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if page_obj.has_other_pages %}
+<nav class="mt-3">
+    <ul class="pagination pagination-sm justify-content-center">
+        {% if page_obj.has_previous %}
+        <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a></li>
+        {% endif %}
+        <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+        {% if page_obj.has_next %}
+        <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a></li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'js/uploader.js' %}"></script>
+<script>
+    const selectAll = document.getElementById("selectAllFiles");
+    const bulkBtn = document.getElementById("bulkDownloadBtn");
+    function updateBulkBtn() {
+        const checked = document.querySelectorAll(".file-checkbox:checked").length;
+        if (bulkBtn) bulkBtn.disabled = checked === 0;
+    }
+    if (selectAll) {
+        selectAll.addEventListener("change", () => {
+            document.querySelectorAll(".file-checkbox").forEach(cb => cb.checked = selectAll.checked);
+            updateBulkBtn();
+        });
+    }
+    document.querySelectorAll(".file-checkbox").forEach(cb => cb.addEventListener("change", updateBulkBtn));
+    if (bulkBtn) {
+        bulkBtn.addEventListener("click", async () => {
+            const ids = Array.from(document.querySelectorAll(".file-checkbox:checked")).map(cb => cb.value);
+            const resp = await CloudVault.apiFetch("/files/api/items/bulk_download/", {
+                method: "POST",
+                body: JSON.stringify({ file_ids: ids })
+            });
+            const blob = await resp.blob();
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "cloudvault_bundle.zip";
+            a.click();
+        });
+    }
+    async function deleteFile(fileId) {
+        if (!confirm("Move this file to Recycle Bin?")) return;
+        await CloudVault.apiFetch(`/files/api/items/${fileId}/`, { method: "DELETE" });
+        window.location.reload();
+    }
+</script>
+{% endblock %}
