@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}CloudVault – Enterprise File Management & Document Storage{% endblock %}
+{% block public_content %}
+<nav class="navbar navbar-expand-lg border-bottom bg-body py-3">
+    <div class="container">
+        <a class="navbar-brand fw-bold fs-4 d-flex align-items-center gap-2" href="{% url 'landing' %}">
+            <i class="bi bi-cloud-check-fill text-primary"></i>
+            <span>CloudVault</span>
+        </a>
+        <div class="d-flex gap-2">
+            <a href="{% url 'auth_login' %}" class="btn btn-outline-primary">Sign In</a>
+            <a href="{% url 'auth_register' %}" class="btn btn-primary">Create Account</a>
+        </div>
+    </div>
+</nav>
+
+<section class="py-5 bg-body-tertiary border-bottom">
+    <div class="container py-5 text-center">
+        <span class="badge bg-primary-subtle text-primary mb-3 px-3 py-2 rounded-pill">
+            100% Self-Hosted &bull; Zero External API Keys
+        </span>
+        <h1 class="display-4 fw-bold mb-3">Enterprise Document Storage &amp; Collaboration</h1>
+        <p class="lead text-muted mx-auto mb-4" style="max-width: 700px;">
+            Secure local file storage with SHA-256 integrity verification, full-text document search,
+            version control, expiring share links, team workspaces, and automated local backups.
+        </p>
+        <div class="d-flex justify-content-center gap-3">
+            <a href="{% url 'auth_register' %}" class="btn btn-primary btn-lg px-4">Get Started Free</a>
+            <a href="{% url 'auth_login' %}" class="btn btn-outline-secondary btn-lg px-4">Sign In</a>
+        </div>
+    </div>
+</section>
+
+<section class="py-5">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="cv-card p-4 h-100">
+                    <i class="bi bi-shield-lock fs-2 text-primary mb-3 d-block"></i>
+                    <h5 class="fw-bold">Zero-Trust Local Security</h5>
+                    <p class="text-muted mb-0">SHA-256 checksums, path traversal protection, role-based access control, and full compliance audit logs.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="cv-card p-4 h-100">
+                    <i class="bi bi-layers fs-2 text-success mb-3 d-block"></i>
+                    <h5 class="fw-bold">Version Control &amp; Previews</h5>
+                    <p class="text-muted mb-0">Automatic version history with content-hash deduplication and local previews for PDF, DOCX, XLSX, CSV, and images.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="cv-card p-4 h-100">
+                    <i class="bi bi-hdd-stack fs-2 text-warning mb-3 d-block"></i>
+                    <h5 class="fw-bold">Analytics &amp; Local Backups</h5>
+                    <p class="text-muted mb-0">Real-time storage quota tracking, duplicate detection, and verified local backup &amp; recovery workflows.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
