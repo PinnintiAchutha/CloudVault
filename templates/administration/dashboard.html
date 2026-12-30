@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard – CloudVault{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Enterprise Admin Dashboard</h3>
+        <p class="text-muted small mb-0">System health, user quotas, storage monitoring, and security alerts</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'audit_logs' %}" class="btn btn-outline-secondary btn-sm">Audit Logs</a>
+        <a href="{% url 'backup_management' %}" class="btn btn-outline-primary btn-sm">Backup Management</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="cv-card p-3">
+            <div class="small text-muted">Users</div>
+            <div class="fs-4 fw-bold">{{ overview.users.total }}</div>
+            <div class="small text-muted">{{ overview.users.active }} active</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="cv-card p-3">
+            <div class="small text-muted">Stored Files</div>
+            <div class="fs-4 fw-bold">{{ overview.files.total }}</div>
+            <div class="small text-muted">{{ overview.files.total_display }} across {{ overview.folders.total }} folders</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="cv-card p-3">
+            <div class="small text-muted">Active Shares</div>
+            <div class="fs-4 fw-bold">{{ overview.sharing.active_shares }}</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="cv-card p-3">
+            <div class="small text-muted">Disk Free</div>
+            <div class="fs-4 fw-bold">{{ overview.disk.free_display }}</div>
+            <div class="small text-muted">{{ overview.disk.percent_used }}% disk used</div>
+        </div>
+    </div>
+</div>
+
+<div class="cv-card p-4 mb-4">
+    <h6 class="fw-bold mb-3">User &amp; Quota Management</h6>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead>
+                <tr><th>Username</th><th>Email</th><th>Role</th><th>Status</th><th>Quota (GB)</th><th class="text-end">Actions</th></tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                <tr>
+                    <td class="fw-semibold">{{ u.username }}</td>
+                    <td class="small">{{ u.email }}</td>
+                    <td>
+                        <form method="post" class="d-flex gap-1">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="update_role">
+                            <input type="hidden" name="user_id" value="{{ u.id }}">
+                            <select name="role" class="form-select form-select-sm" style="max-width: 120px;">
+                                {% for r_val, r_lbl in roles %}
+                                <option value="{{ r_val }}" {% if u.role == r_val %}selected{% endif %}>{{ r_lbl }}</option>
+                                {% endfor %}
+                            </select>
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">Set</button>
+                        </form>
+                    </td>
+                    <td>
+                        {% if u.is_active %}
+                        <span class="badge bg-success-subtle text-success">Active</span>
+                        {% else %}
+                        <span class="badge bg-danger-subtle text-danger">Disabled</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <form method="post" class="d-flex gap-1">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="update_quota">
+                            <input type="hidden" name="user_id" value="{{ u.id }}">
+                            <input type="number" name="quota_gb" value="5" min="1" class="form-control form-control-sm" style="max-width: 80px;">
+                            <button type="submit" class="btn btn-sm btn-outline-primary">Save</button>
+                        </form>
+                    </td>
+                    <td class="text-end">
+                        <form method="post" class="d-inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="toggle_active">
+                            <input type="hidden" name="user_id" value="{{ u.id }}">
+                            <button type="submit" class="btn btn-sm btn-outline-warning">{% if u.is_active %}Disable{% else %}Enable{% endif %}</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

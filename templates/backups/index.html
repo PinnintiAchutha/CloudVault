@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Backup &amp; Recovery – CloudVault{% endblock %}
+{% block content %}
+<div class="mb-4">
+    <h3 class="fw-bold mb-1">Local Backup &amp; Recovery</h3>
+    <p class="text-muted small mb-0">Create verified local backups of database &amp; storage and perform safe staged restores</p>
+</div>
+
+<div class="cv-card p-4 mb-4">
+    <h6 class="fw-bold mb-3">Create New Local Backup</h6>
+    <form method="post" class="row g-2 align-items-end">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="create_backup">
+        <div class="col-md-5">
+            <label class="form-label small fw-semibold">Backup Name</label>
+            <input type="text" name="name" class="form-control form-control-sm" placeholder="e.g. nightly_full_backup">
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Backup Type</label>
+            <select name="backup_type" class="form-select form-select-sm">
+                <option value="full">Full (Database + Files)</option>
+                <option value="database">Database Only</option>
+                <option value="files">Files Only</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-hdd me-1"></i>Create Backup</button>
+        </div>
+    </form>
+</div>
+
+<div class="cv-card p-0 overflow-hidden mb-4">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr><th>Name</th><th>Type</th><th>Status</th><th>Size</th><th>Files</th><th>SHA-256</th><th>Created</th><th class="text-end">Actions</th></tr>
+            </thead>
+            <tbody>
+                {% for b in backups %}
+                <tr>
+                    <td class="fw-semibold">{{ b.name }}</td>
+                    <td>{{ b.backup_type|title }}</td>
+                    <td><span class="badge bg-{% if b.status == 'verified' %}success{% elif b.status == 'failed' %}danger{% else %}primary{% endif %}-subtle text-{% if b.status == 'verified' %}success{% elif b.status == 'failed' %}danger{% else %}primary{% endif %}">{{ b.status|title }}</span></td>
+                    <td>{{ b.size_display }}</td>
+                    <td>{{ b.file_count }}</td>
+                    <td class="small"><code>{{ b.sha256_checksum|truncatechars:14 }}</code></td>
+                    <td class="small text-muted">{{ b.created_at|date:"M d, Y H:i" }}</td>
+                    <td class="text-end">
+                        <form method="post" class="d-inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="verify_backup">
+                            <input type="hidden" name="backup_id" value="{{ b.id }}">
+                            <button type="submit" class="btn btn-sm btn-outline-success">Verify</button>
+                        </form>
+                        <form method="post" class="d-inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="restore_backup">
+                            <input type="hidden" name="backup_id" value="{{ b.id }}">
+                            <button type="submit" class="btn btn-sm btn-outline-warning" onclick="return confirm('Restore backup safely to staging and missing files?')">Restore</button>
+                        </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="8" class="text-center text-muted py-4">No backups created yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
