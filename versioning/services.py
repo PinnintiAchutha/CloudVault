@@ -97,6 +97,13 @@ class VersionService:
 
         VersionService.enforce_retention_policy(file_record)
 
+        try:
+            from search.indexer import SearchIndexer
+
+            SearchIndexer.index_file(file_record)
+        except ImportError:
+            pass
+
         AuditService.log_event(
             category=AuditLog.CATEGORY_FILE,
             action="file.version_uploaded",
